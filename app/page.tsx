@@ -9,8 +9,8 @@ interface Subscription {
   billingDay: number; // 1~31
 }
 
-const STORAGE_KEY_SUBS = "sub_minimal_items_v1";
-const STORAGE_KEY_INCOME = "sub_minimal_income_v1";
+const STORAGE_KEY_SUBS = "billog_subs_v1";
+const STORAGE_KEY_INCOME = "billog_income_v1";
 
 const DEFAULT_SUBS: Subscription[] = [
   { id: "1", name: "웨이브", amount: 4770, billingDay: 1 },
@@ -36,8 +36,8 @@ const DEFAULT_SUBS: Subscription[] = [
 export default function SubscriptionMinimalPage() {
   const [subs, setSubs] = useState<Subscription[]>(DEFAULT_SUBS);
   const [income, setIncome] = useState<number>(0);
+  const [todayDay, setTodayDay] = useState<number>(1);
 
-  // 결제 완료는 기본 접힘, 남은 결제는 기본 펼침
   const [isCompletedOpen, setIsCompletedOpen] = useState(false);
   const [isRemainingOpen, setIsRemainingOpen] = useState(true);
 
@@ -48,9 +48,9 @@ export default function SubscriptionMinimalPage() {
   const [amount, setAmount] = useState("");
   const [billingDay, setBillingDay] = useState("15");
 
-  const todayDay = new Date().getDate();
-
   useEffect(() => {
+    setTodayDay(new Date().getDate());
+
     const savedSubs = localStorage.getItem(STORAGE_KEY_SUBS);
     const savedIncome = localStorage.getItem(STORAGE_KEY_INCOME);
     if (savedSubs) {
@@ -78,14 +78,12 @@ export default function SubscriptionMinimalPage() {
     [subs]
   );
 
-  // 오늘 이전 결제 완료 리스트 (결제일 빠른 순)
   const completedSubs = useMemo(() => {
     return subs
       .filter((item) => item.billingDay < todayDay)
       .sort((a, b) => a.billingDay - b.billingDay);
   }, [subs, todayDay]);
 
-  // 오늘 포함 이후 결제 예정 리스트 (결제일 빠른 순)
   const remainingSubs = useMemo(() => {
     return subs
       .filter((item) => item.billingDay >= todayDay)
@@ -131,7 +129,6 @@ export default function SubscriptionMinimalPage() {
   return (
     <main className="min-h-screen bg-neutral-50 text-neutral-900 pb-28">
       <div className="mx-auto max-w-md px-4 pt-6">
-        {/* 상단 바: 내 잔액은 추가 기능 버튼 */}
         <div className="flex items-center justify-between mb-4">
           <span className="text-xs font-medium text-neutral-500">
             이번 달 정기 구독
@@ -145,7 +142,6 @@ export default function SubscriptionMinimalPage() {
           </button>
         </div>
 
-        {/* 최상단 히어로: 남은 결제 금액을 크게, 나갈 돈 총액은 하단 보조 표시 */}
         <section className="rounded-2xl bg-white p-5 shadow-2xs border border-neutral-100 mb-6">
           <p className="text-xs font-medium text-neutral-500 mb-1">
             남은 결제
@@ -165,7 +161,6 @@ export default function SubscriptionMinimalPage() {
           </p>
         </section>
 
-        {/* 섹션 1 (상단): 결제 완료 (기본 접힘, 리스트 폭과 동일한 중앙 토글 버튼) */}
         <section className="mb-5">
           <button
             type="button"
@@ -229,7 +224,6 @@ export default function SubscriptionMinimalPage() {
           )}
         </section>
 
-        {/* 섹션 2 (하단): 남은 결제 예정 (기본 펼침, 리스트 폭과 동일한 중앙 토글 버튼) */}
         <section>
           <button
             type="button"
@@ -299,7 +293,6 @@ export default function SubscriptionMinimalPage() {
         </section>
       </div>
 
-      {/* 하단 추가 버튼 */}
       <button
         type="button"
         onClick={() => setShowAddSheet(true)}
@@ -309,7 +302,6 @@ export default function SubscriptionMinimalPage() {
         +
       </button>
 
-      {/* 추가 기능 모달: 내 잔액 (들어올 돈 - 나갈 돈) */}
       {showBalanceModal && (
         <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
@@ -356,7 +348,6 @@ export default function SubscriptionMinimalPage() {
         </div>
       )}
 
-      {/* 구독 추가 바텀시트 */}
       {showAddSheet && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-4">
           <form
