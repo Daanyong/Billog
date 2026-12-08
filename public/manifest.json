@@ -1,0 +1,8 @@
+{
+  "name": "정기 구독 매니저",
+  "short_name": "구독체크",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fafafa",
+  "theme_color": "#fafafa"
+}
