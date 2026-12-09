@@ -9,7 +9,7 @@ interface Subscription {
   billingDay: number; // 1~31
 }
 
-const STORAGE_KEY_SUBS = "billog_subs_v3";
+const STORAGE_KEY_SUBS = "billog_subs_v4";
 const STORAGE_KEY_INCOME = "billog_income_v2";
 
 const DEFAULT_SUBS: Subscription[] = [
