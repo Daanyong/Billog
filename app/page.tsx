@@ -9,7 +9,7 @@ interface Subscription {
   billingDay: number; // 1~31
 }
 
-const STORAGE_KEY_SUBS = "billog_subs_v2";
+const STORAGE_KEY_SUBS = "billog_subs_v3";
 const STORAGE_KEY_INCOME = "billog_income_v2";
 
 const DEFAULT_SUBS: Subscription[] = [
@@ -19,7 +19,7 @@ const DEFAULT_SUBS: Subscription[] = [
   { id: "4", name: "위버스", amount: 5100, billingDay: 6 },
   { id: "5", name: "네이버클라우드", amount: 4300, billingDay: 6 },
   { id: "6", name: "줌", amount: 16500, billingDay: 8 },
-  { id: "7", name: "오피스", amount: 330000, billingDay: 9 },
+  { id: "7", name: "오피스", amount: 330000, billingDay: 10 },
   { id: "8", name: "컴퓨터", amount: 225000, billingDay: 10 },
   { id: "9", name: "구글드라이브", amount: 3700, billingDay: 14 },
   { id: "10", name: "쿠팡", amount: 7890, billingDay: 16 },
@@ -44,6 +44,9 @@ export default function SubscriptionMinimalPage() {
 
   const [showBalanceModal, setShowBalanceModal] = useState(false);
   const [showAddSheet, setShowAddSheet] = useState(false);
+
+  // 수정 대상 ID (null이면 새 항목 추가 모드)
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
@@ -106,24 +109,60 @@ export default function SubscriptionMinimalPage() {
 
   const balance = income - totalExpense;
 
-  const handleAddSub = (e: React.FormEvent) => {
+  const resetFormAndClose = () => {
+    setEditingId(null);
+    setName("");
+    setAmount("");
+    setBillingDay("15");
+    setShowAddSheet(false);
+  };
+
+  const openAddModal = () => {
+    setEditingId(null);
+    setName("");
+    setAmount("");
+    setBillingDay("15");
+    setShowAddSheet(true);
+  };
+
+  const openEditModal = (item: Subscription) => {
+    setEditingId(item.id);
+    setName(item.name);
+    setAmount(String(item.amount));
+    setBillingDay(String(item.billingDay));
+    setShowAddSheet(true);
+  };
+
+  const handleSaveSub = (e: React.FormEvent) => {
     e.preventDefault();
     const numericAmount = Number(amount.replace(/,/g, ""));
     const numericDay = Math.min(31, Math.max(1, Number(billingDay) || 1));
     if (!name.trim() || numericAmount <= 0) return;
 
-    const newItem: Subscription = {
-      id: String(Date.now()),
-      name: name.trim(),
-      amount: numericAmount,
-      billingDay: numericDay,
-    };
+    if (editingId) {
+      setSubs((prev) =>
+        prev.map((item) =>
+          item.id === editingId
+            ? {
+                ...item,
+                name: name.trim(),
+                amount: numericAmount,
+                billingDay: numericDay,
+              }
+            : item
+        )
+      );
+    } else {
+      const newItem: Subscription = {
+        id: String(Date.now()),
+        name: name.trim(),
+        amount: numericAmount,
+        billingDay: numericDay,
+      };
+      setSubs((prev) => [...prev, newItem]);
+    }
 
-    setSubs((prev) => [...prev, newItem]);
-    setName("");
-    setAmount("");
-    setBillingDay("15");
-    setShowAddSheet(false);
+    resetFormAndClose();
   };
 
   const handleDeleteSub = (id: string) => {
@@ -131,11 +170,6 @@ export default function SubscriptionMinimalPage() {
   };
 
   const handleResetToDefault = () => {
-    const ok = window.confirm(
-      "구독 목록을 기본값으로 초기화할까요? 직접 추가하거나 수정한 내역은 사라집니다."
-    );
-    if (!ok) return;
-
     setSubs(DEFAULT_SUBS);
     localStorage.setItem(STORAGE_KEY_SUBS, JSON.stringify(DEFAULT_SUBS));
   };
@@ -153,7 +187,7 @@ export default function SubscriptionMinimalPage() {
               onClick={handleResetToDefault}
               className="rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-500 shadow-2xs hover:text-neutral-800 active:scale-98"
             >
-              기본값 초기화
+              새로고침
             </button>
             <button
               type="button"
@@ -226,10 +260,18 @@ export default function SubscriptionMinimalPage() {
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2.5">
                         <span className="text-sm font-semibold text-neutral-500">
                           {item.amount.toLocaleString("ko-KR")}원
                         </span>
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(item)}
+                          aria-label={`${item.name} 수정`}
+                          className="text-xs text-neutral-500 hover:text-neutral-900"
+                        >
+                          수정
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteSub(item.id)}
@@ -293,10 +335,18 @@ export default function SubscriptionMinimalPage() {
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2.5">
                           <span className="text-sm font-bold text-neutral-900">
                             {item.amount.toLocaleString("ko-KR")}원
                           </span>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(item)}
+                            aria-label={`${item.name} 수정`}
+                            className="text-xs text-neutral-500 hover:text-neutral-900"
+                          >
+                            수정
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteSub(item.id)}
@@ -318,7 +368,7 @@ export default function SubscriptionMinimalPage() {
 
       <button
         type="button"
-        onClick={() => setShowAddSheet(true)}
+        onClick={openAddModal}
         className="fixed bottom-6 right-6 flex h-14 w-14 items-center justify-center rounded-full bg-neutral-900 text-2xl font-medium text-white shadow-lg active:scale-95"
         aria-label="구독 추가"
       >
@@ -374,14 +424,16 @@ export default function SubscriptionMinimalPage() {
       {showAddSheet && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-4">
           <form
-            onSubmit={handleAddSub}
+            onSubmit={handleSaveSub}
             className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl space-y-3.5"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-neutral-900">구독 추가</h3>
+              <h3 className="text-base font-bold text-neutral-900">
+                {editingId ? "구독 수정" : "구독 추가"}
+              </h3>
               <button
                 type="button"
-                onClick={() => setShowAddSheet(false)}
+                onClick={resetFormAndClose}
                 className="text-sm text-neutral-500"
               >
                 취소
@@ -432,7 +484,7 @@ export default function SubscriptionMinimalPage() {
               type="submit"
               className="w-full rounded-xl bg-neutral-900 py-3 text-sm font-semibold text-white active:scale-99"
             >
-              저장하기
+              {editingId ? "수정 완료" : "저장하기"}
             </button>
           </form>
         </div>
