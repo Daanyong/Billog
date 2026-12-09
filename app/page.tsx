@@ -9,8 +9,8 @@ interface Subscription {
   billingDay: number; // 1~31
 }
 
-const STORAGE_KEY_SUBS = "billog_subs_v1";
-const STORAGE_KEY_INCOME = "billog_income_v1";
+const STORAGE_KEY_SUBS = "billog_subs_v2";
+const STORAGE_KEY_INCOME = "billog_income_v2";
 
 const DEFAULT_SUBS: Subscription[] = [
   { id: "1", name: "웨이브", amount: 4770, billingDay: 1 },
@@ -37,6 +37,7 @@ export default function SubscriptionMinimalPage() {
   const [subs, setSubs] = useState<Subscription[]>(DEFAULT_SUBS);
   const [income, setIncome] = useState<number>(0);
   const [todayDay, setTodayDay] = useState<number>(1);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   const [isCompletedOpen, setIsCompletedOpen] = useState(false);
   const [isRemainingOpen, setIsRemainingOpen] = useState(true);
@@ -63,15 +64,18 @@ export default function SubscriptionMinimalPage() {
     if (savedIncome) {
       setIncome(Number(savedIncome) || 0);
     }
+    setIsLoaded(true);
   }, []);
 
   useEffect(() => {
+    if (!isLoaded) return;
     localStorage.setItem(STORAGE_KEY_SUBS, JSON.stringify(subs));
-  }, [subs]);
+  }, [subs, isLoaded]);
 
   useEffect(() => {
+    if (!isLoaded) return;
     localStorage.setItem(STORAGE_KEY_INCOME, String(income));
-  }, [income]);
+  }, [income, isLoaded]);
 
   const totalExpense = useMemo(
     () => subs.reduce((acc, item) => acc + item.amount, 0),
@@ -126,6 +130,16 @@ export default function SubscriptionMinimalPage() {
     setSubs((prev) => prev.filter((item) => item.id !== id));
   };
 
+  const handleResetToDefault = () => {
+    const ok = window.confirm(
+      "구독 목록을 기본값으로 초기화할까요? 직접 추가하거나 수정한 내역은 사라집니다."
+    );
+    if (!ok) return;
+
+    setSubs(DEFAULT_SUBS);
+    localStorage.setItem(STORAGE_KEY_SUBS, JSON.stringify(DEFAULT_SUBS));
+  };
+
   return (
     <main className="min-h-screen bg-neutral-50 text-neutral-900 pb-28">
       <div className="mx-auto max-w-md px-4 pt-6">
@@ -133,13 +147,22 @@ export default function SubscriptionMinimalPage() {
           <span className="text-xs font-medium text-neutral-500">
             이번 달 정기 구독
           </span>
-          <button
-            type="button"
-            onClick={() => setShowBalanceModal(true)}
-            className="rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 shadow-2xs active:scale-98"
-          >
-            내 잔액 보기
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleResetToDefault}
+              className="rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-500 shadow-2xs hover:text-neutral-800 active:scale-98"
+            >
+              기본값 초기화
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowBalanceModal(true)}
+              className="rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 shadow-2xs active:scale-98"
+            >
+              내 잔액 보기
+            </button>
+          </div>
         </div>
 
         <section className="rounded-2xl bg-white p-5 shadow-2xs border border-neutral-100 mb-6">
