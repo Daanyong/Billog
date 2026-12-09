@@ -19,7 +19,7 @@ const DEFAULT_SUBS: Subscription[] = [
   { id: "4", name: "위버스", amount: 5100, billingDay: 6 },
   { id: "5", name: "네이버클라우드", amount: 4300, billingDay: 6 },
   { id: "6", name: "줌", amount: 16500, billingDay: 8 },
-  { id: "7", name: "오피스", amount: 275000, billingDay: 9 },
+  { id: "7", name: "오피스", amount: 330000, billingDay: 9 },
   { id: "8", name: "컴퓨터", amount: 225000, billingDay: 10 },
   { id: "9", name: "구글드라이브", amount: 3700, billingDay: 14 },
   { id: "10", name: "쿠팡", amount: 7890, billingDay: 16 },
